@@ -6,7 +6,7 @@ When you use an action from this repository, pin it to a full commit SHA.
 
 ## tailnet-ssh
 
-This action joins the tailnet as an ephemeral node for the rest of the job and writes an SSH config for connecting to one host over it. The self-hosted runners cannot use `tailscale/github-action`: it runs `tailscaled` with `sudo`, and the runner user has no `sudo`. This action runs `tailscaled` as the runner user in userspace-networking mode, so the VM's routes and DNS do not change. A connection can reach the tailnet only through the socket of `tailscaled`. With the SSH config, ssh connects through this socket. While the job runs, any process on the runner can use the socket. Thus, the socket is not a security boundary. When the job ends, whether it passed, failed or was cancelled, the action logs the node out, stops `tailscaled` and deletes its files.
+This action joins the tailnet as an ephemeral node for the rest of the job and writes an SSH config for connecting to one host over it. You cannot use `tailscale/github-action` on the self-hosted runners: it runs `tailscaled` with `sudo`, and the runner user has no `sudo`. This action runs `tailscaled` as the runner user in userspace-networking mode. The VM's routes and DNS do not change. Processes can connect to the tailnet only through the socket of `tailscaled`. With the SSH config, ssh connects through this socket. While the job runs, any process on the runner can use the socket. Thus, the socket is not a security boundary. When the job ends, whether it passed, failed or was cancelled, the action logs the node out, stops `tailscaled` and deletes its files.
 
 ```yaml
 - id: tailnet
@@ -14,8 +14,8 @@ This action joins the tailnet as an ephemeral node for the rest of the job and w
   with:
       oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
       tags: tag:ci-platform-deploy
-      version: 1.98.9
-      sha256: 11be30ad301d48f84ff52fec34f8a2f78eb3e3dee1be4e9624d19fccc8df5540
+      version: 1.106.3
+      sha256: ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2
       host: ${{ secrets.PLATFORM_DEPLOY_HOST }}
       host-fingerprint: ${{ secrets.PLATFORM_DEPLOY_SSH_FINGERPRINT }}
 - run: ssh -F "${{ steps.tailnet.outputs.ssh-config }}" -i "$key_file" "$DEPLOY_USER@$DEPLOY_HOST" "platform $DEPLOY_SHA"
@@ -23,13 +23,13 @@ This action joins the tailnet as an ephemeral node for the rest of the job and w
 
 `sha256` is the checksum of the tarball for the runner's architecture. Tailscale publishes it at `https://pkgs.tailscale.com/stable/tailscale_<version>_amd64.tgz.sha256`. On ARM64 runners, use `arm64` in place of `amd64`. Update `sha256` whenever you change `version`.
 
-ssh uses the settings in the SSH config only when the host name in the destination on the ssh command line is exactly the `host` input. If the destination also has a user name, as in `user@host`, ssh compares only the host name after the `@`. With these settings, ssh accepts only an ed25519 host key with the given fingerprint, and does not read or write `known_hosts`.
+ssh uses the settings in the SSH config only when the hostname in the ssh destination is exactly the `host` input. If the destination also has a user name, as in `user@host`, ssh compares only the hostname after the `@`. With these settings, ssh uses a post-quantum hybrid key exchange algorithm that the runner's OpenSSH client supports. It accepts only an ed25519 host key with the given fingerprint, and does not read or write `known_hosts`.
 
 `tailnet-ssh` and `tailnet-http` both use the code in `tailnet/` to join and leave the tailnet.
 
 ## tailnet-http
 
-This action joins the tailnet in the same way as `tailnet-ssh`. For the rest of the job, it serves an HTTP proxy into the tailnet on a loopback port. The `http-proxy` output is the URL of the proxy. Give the proxy only to the process that must connect to the tailnet: set `HTTPS_PROXY` to this URL only in the environment of that process. As for `tailnet-ssh`, the socket of `tailscaled` is a second route to the tailnet. This socket is in the action's directory under `RUNNER_TEMP`. The proxy and the socket have no authentication. While the job runs, any process on the runner can use the proxy or the socket. Thus, neither is a security boundary.
+This action joins the tailnet in the same way as `tailnet-ssh`. For the rest of the job, it serves an HTTP proxy into the tailnet on a loopback port. The `http-proxy` output is the URL of the proxy. Set `HTTPS_PROXY` to this URL only in the environment of the process that must connect to the tailnet. As for `tailnet-ssh`, the socket of `tailscaled` is a second route to the tailnet. This socket is in the action's directory under `RUNNER_TEMP`. The proxy and the socket have no authentication. While the job runs, any process on the runner can use the proxy or the socket. Thus, neither is a security boundary.
 
 ```yaml
 - id: tailnet
@@ -37,8 +37,8 @@ This action joins the tailnet in the same way as `tailnet-ssh`. For the rest of 
   with:
       oauth-secret: ${{ secrets.CODE_REVIEW_TS_OAUTH_SECRET }}
       tags: tag:ci-code-review
-      version: 1.98.9
-      sha256: 11be30ad301d48f84ff52fec34f8a2f78eb3e3dee1be4e9624d19fccc8df5540
+      version: 1.106.3
+      sha256: ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2
 - run: curl --fail https://<host>.<tailnet>.ts.net/
   env:
       HTTPS_PROXY: ${{ steps.tailnet.outputs.http-proxy }}

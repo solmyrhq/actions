@@ -6,13 +6,12 @@ const path = require("node:path");
 function tailscaleArch(runnerArch) {
   const arch = { X64: "amd64", ARM64: "arm64" }[runnerArch];
   if (arch === undefined) {
-    throw new Error(`No Tailscale build is mapped for runner architecture '${runnerArch}'.`);
+    throw new Error(`Runner architecture '${runnerArch}' is not supported. Use X64 or ARM64.`);
   }
   return arch;
 }
 
-// Returns a node name that fits one DNS label. Jobs in one run share the run ID
-// and attempt, so the random part keeps their names apart.
+// Returns a node name that fits one DNS label.
 function nodeHostname(repository, runId, runAttempt, random) {
   const repo = (repository.split("/").pop() ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-");
   const suffix = `-${runId}-${runAttempt}-${random}`;
@@ -28,18 +27,17 @@ function validateTags(tags) {
 }
 
 function validateVersion(version) {
-  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.exec(version);
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version);
   if (match === null) {
-    throw new Error("version must be an exact Tailscale release such as '1.98.9'.");
+    throw new Error("version must be an exact Tailscale release such as '1.106.3'.");
   }
-  const [major, minor] = [Number(match[1]), Number(match[2])];
-  // join() passes an OAuth client secret as `--auth-key`. Before Tailscale 1.40,
-  // `tailscale up` named that flag `--authkey` and could not resolve a client secret.
-  if (major < 1 || (major === 1 && minor < 40)) {
-    throw new Error(`version ${version} is older than Tailscale 1.40. Use Tailscale 1.40 or later.`);
-  }
+  const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])];
   if (minor % 2 !== 0) {
     throw new Error(`version ${version} is an unstable Tailscale build. Use a stable release, which has an even minor version.`);
+  }
+  // Tailscale added post-quantum ML-KEM-768 WireGuard handshakes in 1.106.3.
+  if (major < 1 || (major === 1 && (minor < 106 || (minor === 106 && patch < 3)))) {
+    throw new Error(`version ${version} is older than Tailscale 1.106.3. Use Tailscale 1.106.3 or later.`);
   }
   return version;
 }
@@ -56,9 +54,7 @@ function daemonArgs({ dir, socket, extra = [] }) {
   return ["--tun=userspace-networking", "--state=mem:", `--statedir=${path.join(dir, "state")}`, `--socket=${socket}`, "--port=0", ...extra];
 }
 
-// Returns the address that tailscaled logs after it binds a `:0` proxy listen
-// address, as "HTTP proxy listening on 127.0.0.1:<port>", or undefined if the
-// log has no such line.
+// Extracts the bound "127.0.0.1:<port>" HTTP proxy address from tailscaled logs, or returns undefined.
 function httpProxyAddress(log) {
   const match = /HTTP proxy listening on (127\.0\.0\.1:([1-9]\d{0,4}))\b/.exec(log);
   return match !== null && Number(match[2]) <= 65535 ? match[1] : undefined;

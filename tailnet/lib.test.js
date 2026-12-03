@@ -17,13 +17,15 @@ test("node names are DNS labels of at most 63 characters that end in the run ID,
   assert.ok(long.endsWith("-123456789012-1-a1b2c3"));
 });
 
-test("malformed inputs and unpinned or unstable versions are refused", () => {
+test("malformed inputs and unpinned, unstable, or pre-1.106.3 versions are refused", () => {
   assert.throws(() => lib.validateVersion("latest"));
-  assert.throws(() => lib.validateVersion("1.99.0"), /unstable/);
+  assert.throws(() => lib.validateVersion("1.107.0"), /unstable/);
   assert.throws(() => lib.validateVersion("1.098.9"));
-  assert.throws(() => lib.validateVersion("1.38.0"), /older than Tailscale 1.40/);
-  assert.equal(lib.validateVersion("1.40.0"), "1.40.0");
-  assert.equal(lib.validateVersion("1.98.9"), "1.98.9");
+  assert.throws(() => lib.validateVersion("1.98.9"), /older than Tailscale 1\.106\.3/);
+  assert.throws(() => lib.validateVersion("1.106.2"), /older than Tailscale 1\.106\.3/);
+  assert.equal(lib.validateVersion("1.106.3"), "1.106.3");
+  assert.equal(lib.validateVersion("1.108.0"), "1.108.0");
+  assert.equal(lib.validateVersion("2.0.0"), "2.0.0");
   assert.throws(() => lib.validateSha256("abc"));
   assert.throws(() => lib.validateTags("ci-platform-deploy"));
 });
