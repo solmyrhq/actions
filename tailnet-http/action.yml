@@ -1,8 +1,8 @@
 name: Tailnet HTTP proxy
 description: >-
-  Joins the tailnet as an ephemeral node for the rest of the job, without root,
-  and serves an HTTP proxy into it on a loopback port. Leaves the tailnet when
-  the job ends.
+  This action joins the tailnet as an ephemeral node without root for the rest
+  of the job. It serves an HTTP proxy into the tailnet on a loopback port, and
+  leaves the tailnet when the job ends.
 
 inputs:
   oauth-secret:
@@ -14,7 +14,7 @@ inputs:
     description: Comma-separated tags for the node, such as `tag:ci-code-review`.
     required: true
   version:
-    description: Exact Tailscale release to run, such as `1.98.9`.
+    description: Exact stable Tailscale release to run (1.106.3 or later).
     required: true
   sha256:
     description: >-
@@ -25,8 +25,8 @@ inputs:
 outputs:
   http-proxy:
     description: >-
-      URL of the proxy, such as `http://127.0.0.1:41234`. Set it as
-      `HTTPS_PROXY` for the one process that must reach the tailnet.
+      URL of the proxy, such as `http://127.0.0.1:41234`. Set `HTTPS_PROXY` to
+      this URL only for the process that must connect to the tailnet.
 
 runs:
   using: node24

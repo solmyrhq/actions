@@ -40,12 +40,38 @@ test("the known-hosts script exits without output unless the fingerprint is the 
   assert.match(script, new RegExp(`\\[ "\\$1" = "SHA256:${BODY.replace(/[+/]/g, "\\$&")}" \\] \\|\\| exit 0`));
 });
 
-test("the SSH config has a tailscale nc ProxyCommand and strict host key checking", () => {
-  const config = lib.sshConfig({ host: "deploy-host", tailscale: "/t/tailscale", socket: "/t/sock", knownHostsCommand: "/t/kh" });
+test("the SSH config has a tailscale nc ProxyCommand, PQ key exchange, and strict host key checking", () => {
+  const config = lib.sshConfig({
+    host: "deploy-host",
+    tailscale: "/t/tailscale",
+    socket: "/t/sock",
+    knownHostsCommand: "/t/kh",
+    kexAlgorithms: ["mlkem768x25519-sha256", "sntrup761x25519-sha512@openssh.com"],
+  });
   assert.match(config, /^Host deploy-host$/m);
   assert.match(config, /ProxyCommand "\/t\/tailscale" --socket="\/t\/sock" nc %h %p/);
+  assert.match(config, /KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh\.com/);
   assert.match(config, /StrictHostKeyChecking yes/);
   assert.match(config, /UserKnownHostsFile \/dev\/null/);
+});
+
+test("supported post-quantum key exchange algorithms are returned in preference order", () => {
+  assert.deepEqual(
+    lib.selectPqKexAlgorithms("curve25519-sha256\nsntrup761x25519-sha512@openssh.com\nmlkem768x25519-sha256\n"),
+    ["mlkem768x25519-sha256", "sntrup761x25519-sha512@openssh.com"],
+  );
+  assert.deepEqual(
+    lib.selectPqKexAlgorithms("curve25519-sha256\nsntrup761x25519-sha512@openssh.com\n"),
+    ["sntrup761x25519-sha512@openssh.com"],
+  );
+  assert.throws(() => lib.selectPqKexAlgorithms("curve25519-sha256\necdh-sha2-nistp256\n"), /no post-quantum key exchange/);
+});
+
+test("non-PQ or empty key exchange lists are refused", () => {
+  assert.throws(() => lib.sshConfig({ host: "h", tailscale: "/t/s", socket: "/t/k", knownHostsCommand: "/t/c", kexAlgorithms: [] }));
+  assert.throws(() =>
+    lib.sshConfig({ host: "h", tailscale: "/t/s", socket: "/t/k", knownHostsCommand: "/t/c", kexAlgorithms: ["curve25519-sha256"] }),
+  );
 });
 
 test("a path with a character the shell or ssh would interpret is refused", () => {

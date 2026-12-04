@@ -1,8 +1,8 @@
 name: Tailnet SSH
 description: >-
-  Joins the tailnet as an ephemeral node for the rest of the job, without root,
-  and writes an SSH config for connecting to one host over it with the host
-  key pinned. Leaves the tailnet when the job ends.
+  This action joins the tailnet as an ephemeral node without root for the rest
+  of the job. It writes an SSH config for one host with a pinned host key, and
+  leaves the tailnet when the job ends.
 
 inputs:
   oauth-secret:
@@ -14,7 +14,7 @@ inputs:
     description: Comma-separated tags for the node, such as `tag:ci-platform-deploy`.
     required: true
   version:
-    description: Exact Tailscale release to run, such as `1.98.9`.
+    description: Exact stable Tailscale release to run (1.106.3 or later).
     required: true
   sha256:
     description: >-
@@ -33,8 +33,8 @@ inputs:
 outputs:
   ssh-config:
     description: >-
-      Path of an SSH config file for `ssh -F`. With it, ssh connects through the
-      tailnet and accepts only the pinned host key.
+      Path of an SSH config file for `ssh -F`. With this file, ssh connects
+      through the tailnet and accepts only the pinned host key.
 
 runs:
   using: node24

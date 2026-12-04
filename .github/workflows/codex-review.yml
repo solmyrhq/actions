@@ -263,8 +263,8 @@ jobs:
               with:
                   oauth-secret: ${{ secrets.CODE_REVIEW_TS_OAUTH_SECRET }}
                   tags: tag:ci-code-review
-                  version: 1.98.9
-                  sha256: 11be30ad301d48f84ff52fec34f8a2f78eb3e3dee1be4e9624d19fccc8df5540
+                  version: 1.106.3
+                  sha256: ac5448a454988d2463aca4676ba90a930d4c810169c1fd691c20c046692435e2
 
             - name: Review the pull request
               id: review
