@@ -55,10 +55,10 @@ test("the CLIProxyAPI base URL comes only from the CLIPROXY_BASE_URL secret, in 
   assert.match(review("Review the pull request"), /BASE_URL: \$\{\{ secrets\.CLIPROXY_BASE_URL \}\}/);
 });
 
-test("both jobs run on the self-hosted runners in a private repository and on a GitHub-hosted runner in a public one", () => {
-  const runsOn = /\n {8}runs-on: \$\{\{ github\.event\.repository\.private && fromJSON\('\["self-hosted", "X64"\]'\) \|\| 'ubuntu-latest' \}\}\n/;
-  assert.match(job("review"), runsOn);
-  assert.match(job("publish"), runsOn);
+test("both Codex jobs run on ci-light for private Solmyrhq repositories and ubuntu-latest for public repositories", () => {
+  const runsOn = `\n        runs-on: \${{ github.event.repository.private && (github.repository_owner == 'solmyrhq' && 'ci-light' || fromJSON('["self-hosted", "X64"]')) || 'ubuntu-latest' }}\n`;
+  assert.ok(job("review").includes(runsOn));
+  assert.ok(job("publish").includes(runsOn));
 });
 
 test("unprivileged user namespaces are allowed only on a GitHub-hosted runner, before the sandbox check", () => {
