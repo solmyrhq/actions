@@ -78,6 +78,7 @@ function threadRefusal(thread, markerName) {
   return undefined;
 }
 
+// Returns a Map of the threads in `file`, keyed by thread number.
 function readThreads(file) {
   let threads;
   try {
@@ -86,11 +87,30 @@ function readThreads(file) {
     throw new Error(`Could not read the review threads in ${file}: ${error.message}`);
   }
   if (!Array.isArray(threads)) throw new Error(`${file} is not a list of review threads.`);
-  return threads;
+  const byNumber = new Map();
+  for (const thread of threads) {
+    if (!isPositiveInteger(thread?.number) || !isNonEmptyString(thread.id)) {
+      throw new Error(`${file} has a thread whose \`number\` is not a positive whole number, or that has no \`id\`.`);
+    }
+    if (byNumber.has(thread.number)) throw new Error(`${file} has two threads with the number ${thread.number}.`);
+    byNumber.set(thread.number, thread);
+  }
+  return byNumber;
 }
 
 const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
-const describe = (thread) => `\`${oneLine(thread.path)}\` (${thread.id})`;
+
+// Returns `text` as a Markdown code span on one line. If a span starts and ends
+// with a space, a Markdown renderer removes one space from each end.
+function codeSpan(text) {
+  const line = String(text).replace(/\r/g, "\\r").replace(/\n/g, "\\n");
+  const runs = line.match(/`+/g) ?? [];
+  const delimiter = "`".repeat(Math.max(0, ...runs.map((run) => run.length)) + 1);
+  const padding = /^`|`$|^ .* $/.test(line) ? " " : "";
+  return `${delimiter}${padding}${line}${padding}${delimiter}`;
+}
+
+const describe = (thread) => `${codeSpan(thread.path)} (${thread.id})`;
 
 // Looks up each nominated number in `threads`. Returns the threads to resolve
 // and, for each dropped nomination, a line that gives the reason.
@@ -101,7 +121,7 @@ function chooseThreads(nominations, threads, markerName) {
   for (const { thread: number, reason } of nominations) {
     if (seen.has(number)) continue;
     seen.add(number);
-    const thread = threads.find((candidate) => candidate?.number === number);
+    const thread = threads.get(number);
     if (thread === undefined) {
       dropped.push(`Thread ${number}: no thread in \`threads.json\` has that number.`);
       continue;
@@ -196,4 +216,4 @@ function check({ directory, markerName, marker, headSha, threadsFile, log }) {
   return comments.length;
 }
 
-module.exports = { BOT, validateMarkerName, validateSha, runMarker, threadRefusal, writeStructured, check };
+module.exports = { BOT, validateMarkerName, validateSha, runMarker, threadRefusal, codeSpan, writeStructured, check };

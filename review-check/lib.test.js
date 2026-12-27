@@ -175,10 +175,24 @@ test("a thread nominated twice is listed once, with the first reason", () => {
   assert.equal(warnings.length, 1, "a repeated bad nomination is reported twice");
 });
 
-test("a line break in a path or a reason is replaced with a space, so that the list item stays on one line", () => {
+test("a line break is written as an escape sequence in a path and as a space in a reason, so that the list item stays on one line", () => {
   const directory = scratch({ "summary.md": "x", "resolve.json": { threads: [{ thread: 1, reason: "Fixed.\n\n# Heading\r\n- item" }] } });
   check(directory, { threads: [thread(1, { path: "a\n# b.ts" })] });
-  assert.ok(read(directory, "summary.md").endsWith("\n\n- `a # b.ts` (PRRT_1): Fixed. # Heading - item"));
+  assert.ok(read(directory, "summary.md").endsWith("\n\n- `a\\n# b.ts` (PRRT_1): Fixed. # Heading - item"));
+});
+
+test("in a code span, backticks and spaces are kept and a line break is written as an escape sequence", () => {
+  const cases = {
+    "a.ts": "`a.ts`",
+    "a  b.ts": "`a  b.ts`",
+    "a`b.ts": "``a`b.ts``",
+    "a``[x](y)`.ts": "```a``[x](y)`.ts```",
+    "`a.ts": "`` `a.ts ``",
+    "a.ts`": "`` a.ts` ``",
+    " a.ts ": "`  a.ts  `",
+    "a\r\nb.ts": "`a\\r\\nb.ts`",
+  };
+  for (const [text, span] of Object.entries(cases)) assert.equal(lib.codeSpan(text), span);
 });
 
 test("a review with a malformed resolve.json fails", () => {
@@ -192,9 +206,13 @@ test("a review with a malformed resolve.json fails", () => {
   }
 });
 
-test("a review fails if threads.json is missing, is not JSON or is not a list, even with no nominations", () => {
+test("a review fails if threads.json is missing, is not a JSON list, or has a thread with no ID or an invalid or repeated number, even with no nominations", () => {
   assert.throws(() => check(scratch({ "summary.md": "x" }), { threads: "{" }), /Could not read the review threads/);
   assert.throws(() => check(scratch({ "summary.md": "x" }), { threads: { threads: [] } }), /not a list of review threads/);
+  for (const bad of [null, thread(0), thread("1"), thread(1, { id: undefined }), thread(1, { id: " " })]) {
+    assert.throws(() => check(scratch({ "summary.md": "x" }), { threads: [bad] }), /`number` is not a positive whole number, or that has no `id`/, JSON.stringify(bad));
+  }
+  assert.throws(() => check(scratch({ "summary.md": "x" }), { threads: [thread(1), thread(1, { id: "PRRT_2" })] }), /two threads with the number 1/);
   const missing = { directory: scratch({ "summary.md": "x" }), markerName: "codex-code-review", marker: MARKER, headSha: SHA, threadsFile: path.join(scratch(), "threads.json") };
   assert.throws(() => lib.check(missing), /Could not read the review threads/);
 });

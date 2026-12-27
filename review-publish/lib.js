@@ -7,7 +7,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { BOT, threadRefusal } = require("../review-check/lib.js");
+const { BOT, codeSpan, threadRefusal } = require("../review-check/lib.js");
 
 const THREAD_QUERY = `
 query($threadId: ID!) {
@@ -74,7 +74,7 @@ async function publish({ github, repository, pr, markerName, headSha, directory,
       await github.post(`/repos/${repository}/pulls/${pr}/comments`, comment);
     } catch (error) {
       log.warning(`Could not post ${name}; adding it to the summary. ${error.message}`);
-      summary += `\n\n### Inline comment that could not be posted\n\n\`${comment.path}\` line ${comment.line}\n\n${comment.body.replace(marker, "").trimStart()}`;
+      summary += `\n\n### Inline comment that could not be posted\n\n${codeSpan(comment.path)} line ${comment.line}\n\n${comment.body.replace(marker, "").trimStart()}`;
     }
   }
 
