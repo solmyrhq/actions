@@ -191,10 +191,10 @@ Anyone can comment on a pull request in a public repository. A comment can conta
 
 Give the public repository access to the organization secrets that the Codex review uses.
 
-GitHub blocks `pull_request_target` by default in public repositories. When GitHub blocks a run of the caller, the run fails at startup and has no jobs. On the page of the run, GitHub shows the message "GitHub restricts `pull_request_target` on public repositories by default". To use `pull_request_target` in the caller, run this command to add an Actions policy to each public repository that calls `review.yml`:
+GitHub blocks `pull_request_target` by default in public repositories. When GitHub blocks a run of the caller, the run fails at startup and has no jobs. On the page of the run, GitHub shows the message "GitHub restricts `pull_request_target` on public repositories by default". To use `pull_request_target` in the caller, add an Actions policy to each public repository that calls `review.yml`. In a checkout of that repository, run this command as written:
 
 ```sh
-gh api -X POST repos/<owner>/<repository>/actions/policies -H "X-GitHub-Api-Version: 2026-03-10" --input - <<'JSON'
+gh api -X POST 'repos/{owner}/{repo}/actions/policies' -H "X-GitHub-Api-Version: 2026-03-10" --input - <<'JSON'
 {
   "name": "Allow the code review on pull_request_target",
   "enforcement": "active",
@@ -260,7 +260,7 @@ In a manual run of the caller (`workflow_dispatch`), the review job of the Claud
 
 ### Change a review
 
-When a pull request changes a review workflow, or an action that a review workflow uses, GitHub runs the previous version of the review on that pull request, because the caller runs from the default branch. In this repository, the path to `review.yml` in the caller starts with `$/`. GitHub resolves `$/` to this repository, at the commit of the caller that is running. This commit is on the main branch. Thus, GitHub runs the changed version only in the reviews that start after the merge. These include the reviews of pull requests that were opened before the merge. In every other repository, the caller refers to `review.yml` at a pinned commit SHA, and GitHub runs the reviews from that commit. GitHub runs the changed version there only after you change that pin.
+When a pull request changes a review workflow, or an action that a review workflow uses, GitHub runs the previous version of the review on that pull request, because the caller runs from the default branch. In this repository, the path to `review.yml` in the caller starts with `$/`. GitHub resolves `$/` to this repository, at the commit of the caller that is running. In an automatic review, this commit is on the main branch. Thus, GitHub runs the changed version only in the automatic reviews that start after the merge. These include the reviews of pull requests that were opened before the merge. To run a changed Codex or OpenCode workflow before the merge, start a manual run of the caller on the branch of the pull request. In every other repository, the caller refers to `review.yml` at a pinned commit SHA, and GitHub runs the reviews from that commit. GitHub runs the changed version there only after you change that pin.
 
 In each review workflow, each action from this repository is pinned to a full commit SHA. Pull requests in this repository can be merged only as squash commits, and GitHub deletes the branch of a pull request when the pull request is merged. Thus, to change an action that a workflow uses, you must use two pull requests in this repository, and then one pull request in each repository that calls `review.yml`:
 
