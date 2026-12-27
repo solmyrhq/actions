@@ -25,10 +25,11 @@ inputs:
     required: true
   threads:
     description: >-
-      Path of the threads.json file that the workflow wrote for the model. The
-      file is a JSON list of the pull request's review threads, in the shape
+      Path of a JSON list of the pull request's review threads, in the shape
       that GitHub's GraphQL API returns. Each thread also has a `number`, which
-      the model uses to nominate the thread.
+      the model uses to nominate the thread. The list must include the
+      first comment of each thread, even if that comment is not in the list
+      that the model reads.
     required: true
   structured-review:
     description: >-

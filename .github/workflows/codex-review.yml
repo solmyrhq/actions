@@ -172,11 +172,13 @@ jobs:
                       }
                     }
                   }' > "$RUNNER_TEMP/codex-review/pages.json"
-                  jq --arg author "$author" '[.[].data.repository.pullRequest.reviewThreads.nodes[]
-                    | .comments.nodes |= map(select(.author.__typename == "Bot" or .author.login == $author or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))))
-                    | select(.comments.nodes | length > 0)]
-                    | to_entries | map({number: (.key + 1)} + .value)' "$RUNNER_TEMP/codex-review/pages.json" > "$context/threads.json"
-                  rm "$RUNNER_TEMP/codex-review/pages.json"
+                  jq '[.[].data.repository.pullRequest.reviewThreads.nodes[]]
+                    | to_entries | map({number: (.key + 1)} + .value)' "$RUNNER_TEMP/codex-review/pages.json" > "$RUNNER_TEMP/codex-review/numbered.json"
+                  # For review-check, but the model's commands can read it too.
+                  jq 'map(.comments.nodes |= (.[:1] | map(if .author.__typename == "Bot" then . else .body = "" end)))' "$RUNNER_TEMP/codex-review/numbered.json" > "$RUNNER_TEMP/codex-review/threads.json"
+                  jq --arg author "$author" 'map(.comments.nodes |= map(select(.author.__typename == "Bot" or .author.login == $author or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))))
+                    | select(.comments.nodes | length > 0))' "$RUNNER_TEMP/codex-review/numbered.json" > "$context/threads.json"
+                  rm "$RUNNER_TEMP/codex-review/pages.json" "$RUNNER_TEMP/codex-review/numbered.json"
                   if ! gh pr diff "$PR_NUMBER" --repo "$REPOSITORY" > "$context/diff.patch"; then
                       rm -f "$context/diff.patch"
                       echo "::warning::gh pr diff failed for pull request #$PR_NUMBER. Codex will read each file's patch from files.json instead."
