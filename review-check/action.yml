@@ -2,10 +2,13 @@ name: Check a review
 description: >-
   Checks the summary, inline comments and threads to resolve that a model wrote
   for a pull request review, and adds this run's marker to the summary and to
-  each inline comment. The action fails if summary.md is missing or empty, or
-  if resolve.json or a comment-*.json file is not valid. It also fails if the
-  summary does not list a thread in resolve.json, or if the summary or an
-  inline comment already starts with a marker.
+  each inline comment. In resolve.json, the action replaces the number of each
+  nominated thread with the thread's ID, and drops each nomination of a thread
+  that this review may not resolve. At the end of the summary, it lists the
+  threads to resolve and the nominations that it dropped. The action fails if
+  summary.md is missing or empty, if the file at `threads` is missing, or if
+  that file, resolve.json or a comment-*.json file is not valid. It also fails
+  if the summary or an inline comment already starts with a marker.
 
 inputs:
   directory:
@@ -19,6 +22,13 @@ inputs:
     required: true
   head-sha:
     description: The pull request's head commit, which every inline comment must name.
+    required: true
+  threads:
+    description: >-
+      Path of the threads.json file that the workflow wrote for the model. The
+      file is a JSON list of the pull request's review threads, in the shape
+      that GitHub's GraphQL API returns. Each thread also has a `number`, which
+      the model uses to nominate the thread.
     required: true
   structured-review:
     description: >-

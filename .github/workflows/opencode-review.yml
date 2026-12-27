@@ -173,7 +173,8 @@ jobs:
                       }
                     }
                   }' > "$RUNNER_TEMP/threads-pages.json"
-                  jq '[.[].data.repository.pullRequest.reviewThreads.nodes[]]' "$RUNNER_TEMP/threads-pages.json" > review-output/threads.json
+                  jq '[.[].data.repository.pullRequest.reviewThreads.nodes[]]
+                    | to_entries | map({number: (.key + 1)} + .value)' "$RUNNER_TEMP/threads-pages.json" > review-output/threads.json
 
             # The model may run `gh ... --jq <expression>`, and jq's `env`
             # prints the process environment. If the key were in the

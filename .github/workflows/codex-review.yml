@@ -174,7 +174,8 @@ jobs:
                   }' > "$RUNNER_TEMP/codex-review/pages.json"
                   jq --arg author "$author" '[.[].data.repository.pullRequest.reviewThreads.nodes[]
                     | .comments.nodes |= map(select(.author.__typename == "Bot" or .author.login == $author or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))))
-                    | select(.comments.nodes | length > 0)]' "$RUNNER_TEMP/codex-review/pages.json" > "$context/threads.json"
+                    | select(.comments.nodes | length > 0)]
+                    | to_entries | map({number: (.key + 1)} + .value)' "$RUNNER_TEMP/codex-review/pages.json" > "$context/threads.json"
                   rm "$RUNNER_TEMP/codex-review/pages.json"
                   if ! gh pr diff "$PR_NUMBER" --repo "$REPOSITORY" > "$context/diff.patch"; then
                       rm -f "$context/diff.patch"

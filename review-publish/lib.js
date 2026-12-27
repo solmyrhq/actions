@@ -7,10 +7,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-
-// GraphQL names the GITHUB_TOKEN's author `github-actions`; REST names it
-// `github-actions[bot]`.
-const BOT = { graphql: "github-actions", rest: "github-actions[bot]" };
+const { BOT, threadRefusal } = require("../review-check/lib.js");
 
 const THREAD_QUERY = `
 query($threadId: ID!) {
@@ -32,14 +29,12 @@ mutation($threadId: ID!) {
 // IDs are global: with a token that can read other repositories, the query can
 // return a thread on another repository's pull request with the same number.
 function refusal(node, repository, pr, markerName) {
-  const first = node?.comments?.nodes?.[0];
-  const where = node?.pullRequest;
-  if (node?.isResolved !== false) return `it is not an unresolved review thread (isResolved=${node?.isResolved})`;
+  const why = threadRefusal(node, markerName);
+  if (why !== undefined) return why;
+  const where = node.pullRequest;
   if (where?.repository?.nameWithOwner !== repository || where?.number !== pr) {
     return `it is on ${where?.repository?.nameWithOwner}#${where?.number}`;
   }
-  if (first?.author?.login !== BOT.graphql) return `its first comment is from ${first?.author?.login ?? "nobody"}`;
-  if (!(first.body ?? "").startsWith(`<!-- ${markerName}:`)) return `its first comment is not from the ${markerName} review`;
   return undefined;
 }
 

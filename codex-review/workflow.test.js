@@ -78,6 +78,14 @@ test("the model gets only the comments of bots, of the pull request's author and
   assert.match(read, /\.comments\.nodes \|= map\(select\(\.author\.__typename == "Bot" or \.author\.login == \$author or \(\.authorAssociation \| IN\("OWNER", "MEMBER", "COLLABORATOR"\)\)\)\)/);
 });
 
+test("the threads are numbered from 1 after they are filtered", () => {
+  const read = review("Read the pull request");
+  assert.match(
+    read,
+    /\| select\(\.comments\.nodes \| length > 0\)\]\n {20}\| to_entries \| map\(\{number: \(\.key \+ 1\)\} \+ \.value\)' "\$RUNNER_TEMP\/codex-review\/pages\.json" > "\$context\/threads\.json"\n/,
+  );
+});
+
 test("the model and effort are taken from the caller's input, then from the CODEX_REVIEW_* variables, and default to gpt-6.1-sol and max", () => {
   const choose = review("Choose the model");
   assert.ok(choose.includes("MODEL: ${{ inputs.model || vars.CODEX_REVIEW_MODEL || 'gpt-6.1-sol' }}"));
