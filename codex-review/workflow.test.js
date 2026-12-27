@@ -422,6 +422,7 @@ test("the review is checked and posted by the shared actions under the Codex mar
   assert.match(check, /uses: solmyrhq\/actions\/review-check@/);
   assert.match(check, /marker: codex-code-review\n/);
   assert.match(check, /structured-review: /);
+  assert.match(check, /\n {18}threads: \$\{\{ runner\.temp \}\}\/codex-review\/threads\.json\n/);
   const post = step("publish", "Post the review");
   assert.match(post, /uses: solmyrhq\/actions\/review-publish@/);
   assert.match(post, /marker: codex-code-review\n/);
