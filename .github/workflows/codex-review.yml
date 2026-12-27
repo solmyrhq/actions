@@ -120,7 +120,7 @@ jobs:
             - name: Get the review skills
               id: skills
               if: steps.prepare.outputs.review == 'true'
-              uses: solmyrhq/actions/skills@9893d8eac03120a797314d7c4b2b38a9170b03a6
+              uses: solmyrhq/actions/skills@2a64d19f4cc7ff4fcca94e641bda0f79e60e14a1
 
             # The model's commands cannot connect to the network.
             - name: Read the pull request
