@@ -116,9 +116,9 @@ test("a re-run still posts a finding whose text an earlier attempt posted on ano
 
 test("a comment that GitHub rejects is added to the summary without its marker", async () => {
   const github = fakeGitHub({ failPosts: [/\/pulls\/7\/comments$/] });
-  await run(github, scratch({ comments: [{ body: `${MARKER}\nThe finding.`, path: "a.ts", line: 9 }] }));
+  await run(github, scratch({ comments: [{ body: `${MARKER}\nThe finding.`, path: "a`b.ts", line: 9 }] }));
   const summary = github.calls.find(([method, route]) => method === "POST" && route.endsWith("/issues/7/comments"))[2].body;
-  assert.match(summary, /### Inline comment that could not be posted\n\n`a\.ts` line 9\n\nThe finding\.$/);
+  assert.match(summary, /### Inline comment that could not be posted\n\n``a`b\.ts`` line 9\n\nThe finding\.$/);
   assert.equal(summary.split(MARKER).length, 2, "the marker appears more than once");
 });
 

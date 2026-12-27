@@ -28,8 +28,10 @@ gh api repos/$REPOSITORY/pulls/$PR_NUMBER/files --paginate --jq '.[] | {filename
 ```
 
 Read `review-output/threads.json` with the `read` tool. The workflow wrote it
-before this run. It lists every review thread with its `id`, `isResolved`,
-`isOutdated`, path, line and first comment, including the author.
+before this run. It lists every review thread with its `number`, `id`,
+`isResolved`, `isOutdated`, path, line and comments, including each comment's
+author. Use the `number` to nominate a thread. Only the workflow uses the `id`.
+Do not change this file.
 
 If `gh pr diff` is too large to read in one result, read the patches from the
 `files` command instead, filtering with `--jq` to one file at a time.
@@ -92,10 +94,11 @@ the workflow adds this run's marker as its first line. It must:
 - give the number of findings posted for each Conventional Comments label;
 - list each finding that is not on a line in the diff;
 - list each earlier comment that is not yet fully addressed;
-- list each thread that you asked the workflow to resolve, with its id and one
-  line that gives the reason: the commit that contains the fix, or the person
-  who declined the change;
 - say so if you found nothing.
+
+In `summary.md`, do not list the threads that you nominate. The workflow lists
+the threads in `resolve.json` at the end of the summary, with your reasons. Do
+not write a thread's `id` anywhere in the review.
 
 Never unresolve a thread. The workflow posts this file after the inline
 comments, and checks that the summary comment exists with this run's marker.
@@ -120,14 +123,16 @@ A thread is fully addressed when its finding is fixed at the head commit, or
 when a person has said the change will not be made. The thread being resolved
 or unresolved is not evidence either way.
 
-Write `review-output/resolve.json` with the `write` tool. List each nominated
-thread with its id and the same reason that the summary gives:
+Write `review-output/resolve.json` with the `write` tool, with one item for each
+thread that you nominate. Set `thread` to the thread's `number` in
+`threads.json`. Set `reason` to one line that names the commit that contains the
+fix, or the person who declined the change:
 
 ```json
 {
     "threads": [
         {
-            "id": "PRRT_kwDO...",
+            "thread": 2,
             "reason": "Fixed in 1234abc: the check now names the head commit."
         }
     ]
@@ -136,5 +141,6 @@ thread with its id and the same reason that the summary gives:
 
 Write `{"threads": []}` when no thread is fully addressed. The workflow checks
 each thread's first comment again and resolves only the threads the OpenCode
-review opened on this pull request. It does not resolve a thread from another
-pull request, from a person, from Claude, or from another bot.
+review opened on this pull request. It drops every other nomination, such as one
+for a thread that a person, Claude or another bot opened, and lists it in the
+summary with the reason that it was dropped.

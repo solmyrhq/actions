@@ -53,8 +53,10 @@ The prompt contains the path of a directory. That directory holds these files:
 - `review-comments.json`: the earlier inline comments.
 - `reviews.json`: the earlier reviews.
 - `issue-comments.json`: the other comments on the pull request.
-- `threads.json`: every review thread, with its `id`, `isResolved`,
-  `isOutdated`, path, line and comments, including each comment's author.
+- `threads.json`: the pull request's review threads, each with its `number`,
+  `id`, `isResolved`, `isOutdated`, path, line and comments, including each
+  comment's author. Use the `number` to nominate a thread. Only the workflow
+  uses the `id`.
 
 The working directory is the repository at the head commit. It holds only that
 commit. Read the base side of a change from the diff.
@@ -119,15 +121,19 @@ Markdown for the summary comment. It must:
   label;
 - list each finding that is not on a line in the diff;
 - list each earlier comment that is not yet fully addressed;
-- list each thread in `resolve`, with its id and one line that gives the
-  reason: the commit that contains the fix, or the person who declined the
-  change;
 - say so if you found nothing.
+
+In `summary`, do not list the threads that you nominate. The workflow lists the
+threads in `resolve` at the end of the summary, with your reasons. Do not write
+a thread's `id` anywhere in the review.
 
 ### `resolve`
 
-The threads that the workflow should resolve, each with its `id` and the same
-reason that you give in `summary`.
+The threads that the workflow should resolve, one item for each thread:
+
+- `thread`: the thread's `number` in `threads.json`.
+- `reason`: one line that names the commit that contains the fix, or the person
+  who declined the change.
 
 Examine each unresolved thread in `threads.json`. Nominate a thread only if all
 of these are true:
@@ -147,4 +153,6 @@ resolved or outdated is not evidence either way.
 
 Return an empty list when no thread is fully addressed. The workflow checks each
 thread's first comment again, and resolves only the threads that the Codex
-review opened on this pull request. Never ask for a thread to be unresolved.
+review opened on this pull request. It drops every other nomination, and lists it
+in the summary with the reason that it was dropped. Never ask for a thread to be
+unresolved.

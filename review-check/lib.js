@@ -11,6 +11,8 @@ const { hyphenatedName } = require("../toolkit/action.js");
 
 const SIDES = ["RIGHT", "LEFT"];
 
+const BOT = { graphql: "github-actions", rest: "github-actions[bot]" };
+
 const validateMarkerName = (name) => hyphenatedName("marker", name, "codex-code-review");
 
 function validateSha(sha) {
@@ -57,11 +59,81 @@ function commentProblem(comment, headSha) {
 
 function resolveProblem(resolve) {
   if (resolve === null || typeof resolve !== "object" || !Array.isArray(resolve.threads)) return "is not a list of threads";
-  for (const thread of resolve.threads) {
-    if (!isNonEmptyString(thread?.id) || !isNonEmptyString(thread?.reason)) return "lists a thread with no id or no reason";
+  for (const nomination of resolve.threads) {
+    if (!isPositiveInteger(nomination?.thread) || !isNonEmptyString(nomination.reason)) {
+      return "has a nomination whose `thread` is not a positive whole number, or that has no `reason`";
+    }
   }
   return undefined;
 }
+
+// Returns why the `markerName` review must not resolve a thread, or undefined
+// if it may. `thread` has the shape that GitHub's GraphQL API returns.
+function threadRefusal(thread, markerName) {
+  const first = thread?.comments?.nodes?.[0];
+  if (thread?.isResolved === true) return "it is already resolved";
+  if (thread?.isResolved !== false) return "it is not a review thread";
+  if (first?.author?.login !== BOT.graphql) return `its first comment is from ${first?.author?.login ?? "nobody"}`;
+  if (!(first.body ?? "").startsWith(`<!-- ${markerName}:`)) return `its first comment is not from the ${markerName} review`;
+  return undefined;
+}
+
+// Returns a Map of the threads in `file`, keyed by thread number.
+function readThreads(file) {
+  let threads;
+  try {
+    threads = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new Error(`Could not read the review threads in ${file}: ${error.message}`);
+  }
+  if (!Array.isArray(threads)) throw new Error(`${file} is not a list of review threads.`);
+  const byNumber = new Map();
+  for (const thread of threads) {
+    if (!isPositiveInteger(thread?.number) || !isNonEmptyString(thread.id)) {
+      throw new Error(`${file} has a thread whose \`number\` is not a positive whole number, or that has no \`id\`.`);
+    }
+    if (byNumber.has(thread.number)) throw new Error(`${file} has two threads with the number ${thread.number}.`);
+    byNumber.set(thread.number, thread);
+  }
+  return byNumber;
+}
+
+const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
+
+// Returns `text` as a Markdown code span on one line. If a span starts and ends
+// with a space, a Markdown renderer removes one space from each end.
+function codeSpan(text) {
+  const line = String(text).replace(/\r/g, "\\r").replace(/\n/g, "\\n");
+  const runs = line.match(/`+/g) ?? [];
+  const delimiter = "`".repeat(Math.max(0, ...runs.map((run) => run.length)) + 1);
+  const padding = /^`|`$|^ .* $/.test(line) ? " " : "";
+  return `${delimiter}${padding}${line}${padding}${delimiter}`;
+}
+
+const describe = (thread) => `${codeSpan(thread.path)} (${thread.id})`;
+
+// Looks up each nominated number in `threads`. Returns the threads to resolve
+// and, for each dropped nomination, a line that gives the reason.
+function chooseThreads(nominations, threads, markerName) {
+  const accepted = [];
+  const dropped = [];
+  const seen = new Set();
+  for (const { thread: number, reason } of nominations) {
+    if (seen.has(number)) continue;
+    seen.add(number);
+    const thread = threads.get(number);
+    if (thread === undefined) {
+      dropped.push(`Thread ${number}: no thread in \`threads.json\` has that number.`);
+      continue;
+    }
+    const why = threadRefusal(thread, markerName);
+    if (why === undefined) accepted.push({ thread, reason });
+    else dropped.push(`Thread ${number}, ${describe(thread)}: ${why}.`);
+  }
+  return { accepted, dropped };
+}
+
+const section = (heading, lines) => (lines.length === 0 ? "" : `\n\n### ${heading}\n\n${lines.map((line) => `- ${line}`).join("\n")}`);
 
 // Writes a structured review, such as the final message of `codex exec
 // --output-schema`, as the files that check() reads.
@@ -91,10 +163,13 @@ function writeStructured(directory, review, headSha) {
 // Checks the review files in `directory` and adds `marker` to the summary and
 // to every inline comment. Returns the number of inline comments.
 //
+// The model nominates a thread by its number in `threadsFile`, because models
+// often miscopy a thread's ID. resolve.json is rewritten with the IDs.
+//
 // A review may quote an earlier comment, which starts with a marker. A quoted
 // marker is safe only while review-publish reads a marker at the start of a
 // body and nowhere else.
-function check(directory, markerName, marker, headSha) {
+function check({ directory, markerName, marker, headSha, threadsFile, log }) {
   const startsWithMarker = (text) => text.trimStart().startsWith(`<!-- ${markerName}:`);
   const summaryFile = path.join(directory, "summary.md");
   const summary = fs.existsSync(summaryFile) ? fs.readFileSync(summaryFile, "utf8") : "";
@@ -112,9 +187,7 @@ function check(directory, markerName, marker, headSha) {
   }
   const resolveIssue = resolveProblem(resolve);
   if (resolveIssue) throw new Error(`resolve.json ${resolveIssue}.`);
-  for (const thread of resolve.threads) {
-    if (!summary.includes(thread.id)) throw new Error(`The summary does not list the thread ${thread.id} that it asks to resolve.`);
-  }
+  const { accepted, dropped } = chooseThreads(resolve.threads, readThreads(threadsFile), markerName);
 
   const commentFiles = fs.readdirSync(directory).filter((name) => /^comment-.*\.json$/.test(name)).sort();
   const comments = commentFiles.map((name) => {
@@ -130,12 +203,17 @@ function check(directory, markerName, marker, headSha) {
     return [name, comment];
   });
 
-  fs.writeFileSync(summaryFile, `${marker}\n${summary}`);
-  fs.writeFileSync(resolveFile, `${JSON.stringify(resolve, null, 4)}\n`);
+  for (const line of dropped) log.warning(`A nomination to resolve a thread was dropped. ${line}`);
+  const sections =
+    section("Threads to resolve", accepted.map(({ thread, reason }) => `${describe(thread)}: ${oneLine(reason)}`)) +
+    section("Threads nominated in error", dropped);
+  fs.writeFileSync(summaryFile, `${marker}\n${sections === "" ? summary : summary.trimEnd() + sections}`);
+  const threads = accepted.map(({ thread, reason }) => ({ id: thread.id, reason }));
+  fs.writeFileSync(resolveFile, `${JSON.stringify({ threads }, null, 4)}\n`);
   for (const [name, comment] of comments) {
     fs.writeFileSync(path.join(directory, name), `${JSON.stringify({ ...postable(comment), body: `${marker}\n${comment.body}` }, null, 4)}\n`);
   }
   return comments.length;
 }
 
-module.exports = { validateMarkerName, validateSha, runMarker, writeStructured, check };
+module.exports = { BOT, validateMarkerName, validateSha, runMarker, threadRefusal, codeSpan, writeStructured, check };

@@ -78,6 +78,23 @@ test("the model gets only the comments of bots, of the pull request's author and
   assert.match(read, /\.comments\.nodes \|= map\(select\(\.author\.__typename == "Bot" or \.author\.login == \$author or \(\.authorAssociation \| IN\("OWNER", "MEMBER", "COLLABORATOR"\)\)\)\)/);
 });
 
+test("the threads are numbered from 1, and review-check's list has only the first comment of each thread, without its text if a person wrote it", () => {
+  const read = review("Read the pull request");
+  assert.match(
+    read,
+    /jq '\[\.\[\]\.data\.repository\.pullRequest\.reviewThreads\.nodes\[\]\]\n {20}\| to_entries \| map\(\{number: \(\.key \+ 1\)\} \+ \.value\)' "\$RUNNER_TEMP\/codex-review\/pages\.json" > "\$RUNNER_TEMP\/codex-review\/numbered\.json"\n/,
+  );
+  assert.match(
+    read,
+    /jq 'map\(\.comments\.nodes \|= \(\.\[:1\] \| map\(if \.author\.__typename == "Bot" then \. else \.body = "" end\)\)\)' "\$RUNNER_TEMP\/codex-review\/numbered\.json" > "\$RUNNER_TEMP\/codex-review\/threads\.json"\n/,
+  );
+  assert.match(
+    read,
+    /\| select\(\.comments\.nodes \| length > 0\)\)' "\$RUNNER_TEMP\/codex-review\/numbered\.json" > "\$context\/threads\.json"\n/,
+  );
+  assert.match(read, /\n {18}rm "\$RUNNER_TEMP\/codex-review\/pages\.json" "\$RUNNER_TEMP\/codex-review\/numbered\.json"\n/);
+});
+
 test("the model and effort are taken from the caller's input, then from the CODEX_REVIEW_* variables, and default to gpt-6.1-sol and max", () => {
   const choose = review("Choose the model");
   assert.ok(choose.includes("MODEL: ${{ inputs.model || vars.CODEX_REVIEW_MODEL || 'gpt-6.1-sol' }}"));

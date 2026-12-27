@@ -122,6 +122,14 @@ test("the guide is read from the base commit, not from the pull request", () => 
   assert.match(TEXT, /contents\/\$GUIDE\?ref=\$BASE_SHA/);
 });
 
+test("the threads are numbered from 1, and review-check's list is outside the directory that the model can write to", () => {
+  assert.match(
+    review("Read the review threads"),
+    /reviewThreads\.nodes\[\]\]\n {20}\| to_entries \| map\(\{number: \(\.key \+ 1\)\} \+ \.value\)' "\$RUNNER_TEMP\/threads-pages\.json" > "\$RUNNER_TEMP\/threads\.json"\n {18}cp "\$RUNNER_TEMP\/threads\.json" review-output\/threads\.json(\n|$)/,
+  );
+  assert.match(review("Remove OpenCode and its state"), / "\$RUNNER_TEMP\/threads\.json"/);
+});
+
 test("the publish job downloads the artifact by the name the review job uploaded, so a re-run of only the publish job finds it", () => {
   assert.match(job("review"), /\n {12}artifact: \$\{\{ steps\.prepare\.outputs\.artifact \}\}\n/);
   assert.match(review("Upload the review"), /name: \$\{\{ steps\.prepare\.outputs\.artifact \}\}\n/);

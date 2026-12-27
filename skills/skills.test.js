@@ -69,3 +69,13 @@ test("each CI review nominates only threads that carry its own marker", () => {
     assert.ok(text.includes(`\`<!-- ${marker}:\``), `${reference} does not name its marker`);
   }
 });
+
+test("each CI review is told to nominate a thread by its number, and not to list the threads that it nominates", () => {
+  for (const reference of ["ci-opencode.md", "ci-codex.md"]) {
+    const text = fs.readFileSync(path.join(SKILL, "references", reference), "utf8").replace(/\s+/g, " ");
+    assert.match(text, /with its `number`/, reference);
+    assert.match(text, /do not list the threads that you nominate\./, reference);
+    assert.match(text, /Do not write a thread's `id` anywhere in the review\./, reference);
+    assert.doesNotMatch(text, /PRRT_/, reference);
+  }
+});

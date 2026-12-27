@@ -173,7 +173,9 @@ jobs:
                       }
                     }
                   }' > "$RUNNER_TEMP/threads-pages.json"
-                  jq '[.[].data.repository.pullRequest.reviewThreads.nodes[]]' "$RUNNER_TEMP/threads-pages.json" > review-output/threads.json
+                  jq '[.[].data.repository.pullRequest.reviewThreads.nodes[]]
+                    | to_entries | map({number: (.key + 1)} + .value)' "$RUNNER_TEMP/threads-pages.json" > "$RUNNER_TEMP/threads.json"
+                  cp "$RUNNER_TEMP/threads.json" review-output/threads.json
 
             # The model may run `gh ... --jq <expression>`, and jq's `env`
             # prints the process environment. If the key were in the
@@ -285,7 +287,7 @@ jobs:
               id: cleanup
               if: always()
               timeout-minutes: 1
-              run: rm -rf review-output "$RUNNER_TEMP/opencode" "$RUNNER_TEMP/opencode-home" "$RUNNER_TEMP/opencode-secrets" "$RUNNER_TEMP/guide.md" "$RUNNER_TEMP/threads-pages.json"
+              run: rm -rf review-output "$RUNNER_TEMP/opencode" "$RUNNER_TEMP/opencode-home" "$RUNNER_TEMP/opencode-secrets" "$RUNNER_TEMP/guide.md" "$RUNNER_TEMP/threads-pages.json" "$RUNNER_TEMP/threads.json"
 
     publish:
         name: Post the OpenCode review

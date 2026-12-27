@@ -25,9 +25,9 @@
             "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["id", "reason"],
+                "required": ["thread", "reason"],
                 "properties": {
-                    "id": { "type": "string", "pattern": "\\S" },
+                    "thread": { "type": "integer", "minimum": 1 },
                     "reason": { "type": "string", "pattern": "\\S" }
                 }
             }
