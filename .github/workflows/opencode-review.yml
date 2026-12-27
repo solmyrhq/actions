@@ -96,7 +96,7 @@ jobs:
             - name: Get the review skills
               id: skills
               if: steps.prepare.outputs.review == 'true'
-              uses: solmyrhq/actions/skills@9893d8eac03120a797314d7c4b2b38a9170b03a6
+              uses: solmyrhq/actions/skills@7c22b94c0538172d5db2df31c063f5f640b336af
 
             # OpenCode runs the plugins in .opencode before it consults any
             # permission. No permission rule can stop a plugin that the pull
@@ -263,11 +263,12 @@ jobs:
             - name: Check the review
               id: verify
               if: steps.prepare.outputs.review == 'true'
-              uses: solmyrhq/actions/review-check@9893d8eac03120a797314d7c4b2b38a9170b03a6
+              uses: solmyrhq/actions/review-check@7c22b94c0538172d5db2df31c063f5f640b336af
               with:
                   directory: review-output
                   marker: opencode-code-review
                   head-sha: ${{ steps.prepare.outputs.head-sha }}
+                  threads: ${{ runner.temp }}/threads.json
 
             - name: Upload the review
               id: upload
@@ -310,7 +311,7 @@ jobs:
             - name: Post the review
               id: publish
               timeout-minutes: 25
-              uses: solmyrhq/actions/review-publish@9893d8eac03120a797314d7c4b2b38a9170b03a6
+              uses: solmyrhq/actions/review-publish@7c22b94c0538172d5db2df31c063f5f640b336af
               with:
                   token: ${{ github.token }}
                   directory: review-output

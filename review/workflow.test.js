@@ -106,11 +106,11 @@ test("review.yml passes pr and guide to the Codex and OpenCode reviews, and no i
   assert.deepEqual(jobBlock(DISPATCHER.job("claude"), "with"), {});
 });
 
-test("code-review.yml runs on pull_request_target and workflow_dispatch, sets no top-level permissions, and calls review.yml with a path that starts with $/", () => {
+test("code-review.yml runs on pull_request_target and workflow_dispatch, sets no top-level permissions, and calls review.yml with a path that starts with ./", () => {
   assert.match(CALLER.text, /\n {4}pull_request_target:\n/);
   assert.match(CALLER.text, /\n {4}workflow_dispatch:\n/);
   assert.match(CALLER.text, /\npermissions: \{\}\n/);
-  assert.ok(CALLER.job("review").includes("\n        uses: $/.github/workflows/review.yml\n"));
+  assert.match(CALLER.job("review"), /\n {8}uses: \.\/\.github\/workflows\/review\.yml # zizmor: ignore\[self-repository\] \S/);
 });
 
 test("the permissions of code-review.yml are the union of the permissions of review.yml's jobs", () => {

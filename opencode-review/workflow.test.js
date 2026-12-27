@@ -139,6 +139,7 @@ test("the publish job downloads the artifact by the name the review job uploaded
 
 test("the review is checked and posted by the shared actions under the OpenCode marker", () => {
   const check = review("Check the review");
+  assert.match(check, /\n {18}threads: \$\{\{ runner\.temp \}\}\/threads\.json\n/);
   assert.match(check, /uses: solmyrhq\/actions\/review-check@/);
   assert.match(check, /marker: opencode-code-review\n/);
   const post = step("publish", "Post the review");

@@ -115,12 +115,12 @@ jobs:
             - name: Get the review harness
               id: harness
               if: steps.prepare.outputs.review == 'true'
-              uses: solmyrhq/actions/codex-review@f56723af8363573ce7e0fa375f686595dcf540d7
+              uses: solmyrhq/actions/codex-review@7c22b94c0538172d5db2df31c063f5f640b336af
 
             - name: Get the review skills
               id: skills
               if: steps.prepare.outputs.review == 'true'
-              uses: solmyrhq/actions/skills@2a64d19f4cc7ff4fcca94e641bda0f79e60e14a1
+              uses: solmyrhq/actions/skills@7c22b94c0538172d5db2df31c063f5f640b336af
 
             # The model's commands cannot connect to the network.
             - name: Read the pull request
@@ -428,11 +428,12 @@ jobs:
             - name: Check the review
               id: check
               if: steps.prepare.outputs.review == 'true'
-              uses: solmyrhq/actions/review-check@9893d8eac03120a797314d7c4b2b38a9170b03a6
+              uses: solmyrhq/actions/review-check@7c22b94c0538172d5db2df31c063f5f640b336af
               with:
                   directory: ${{ runner.temp }}/codex-review/output
                   marker: codex-code-review
                   head-sha: ${{ steps.prepare.outputs.head-sha }}
+                  threads: ${{ runner.temp }}/codex-review/threads.json
                   structured-review: ${{ runner.temp }}/codex-review/review.json
 
             - name: Upload the review
@@ -473,7 +474,7 @@ jobs:
             - name: Post the review
               id: publish
               timeout-minutes: 25
-              uses: solmyrhq/actions/review-publish@9893d8eac03120a797314d7c4b2b38a9170b03a6
+              uses: solmyrhq/actions/review-publish@7c22b94c0538172d5db2df31c063f5f640b336af
               with:
                   token: ${{ github.token }}
                   directory: ${{ runner.temp }}/codex-review-output
