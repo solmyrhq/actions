@@ -35,6 +35,19 @@ test("Codex runs the skill only when the prompt names it", () => {
   assert.match(policy, /allow_implicit_invocation: false/);
 });
 
+test("the Codex CI review instructions specify which checks to skip and which findings to report", () => {
+  const text = fs.readFileSync(path.join(SKILL, "references", "ci-codex.md"), "utf8").replace(/\s+/g, " ");
+  assert.match(text, /Review by inspection only/);
+  assert.match(text, /Never run tests, builds, linters, formatters, type checkers or other validation commands/);
+  assert.match(text, /Do not install dependencies or execute project code/);
+  assert.match(text, /Do not check or wait for CI results/);
+  assert.match(text, /Treat CI results as unknown/);
+  assert.match(text, /Skip purely mechanical issues[^.]+only if the project's automated checks reliably detect them/);
+  assert.match(text, /Report bugs even if an automated check could detect them/);
+  assert.match(text, /missing tests, incorrect assertions, inadequate coverage and defects in CI/);
+  assert.match(text, /These reporting rules apply to you and every sub-agent/);
+});
+
 test("the action checks every file that a review links to, and outputs its own directory", () => {
   const action = fs.readFileSync(path.join(__dirname, "action.yml"), "utf8");
   for (const file of ["exhaustive-review/SKILL.md", "exhaustive-review/agents/openai.yaml", "references/ci.md", "references/ci-opencode.md", "references/ci-codex.md", "codex-tools.md", "opencode-tools.md"]) {
