@@ -14,7 +14,7 @@ permissions: {}
 
 jobs:
     review:
-        uses: ./.github/workflows/review.yml # zizmor: ignore[self-repository] With `$/`, every pull_request_target run of this workflow fails at startup.
+        uses: $/.github/workflows/review.yml
         permissions:
             actions: read # for the Claude review
             contents: write # for the Codex and OpenCode reviews
