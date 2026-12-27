@@ -110,7 +110,7 @@ jobs:
 
 The job checks out only `.github/`. It installs zizmor from a release whose checksum is pinned. The job reads no secret, and its token has only the `contents: read` permission. In a private repository, the job runs on the self-hosted runners. In a public repository, it runs on a GitHub-hosted runner.
 
-Fix each finding. If the code at the location of a finding is correct as it is, add a `# zizmor: ignore[<audit>]` comment, and write the reason after it. Put the comment on its own line, in the step or job of the finding. Do not put the comment on a `uses:` line. On a `uses:` line, the comment is the version of the pinned action. The `self-repository` audit is an exception. zizmor ignores a comment for this audit if the comment is on its own line. Put the comment at the end of the `uses:` line. A path that starts with `./` has no version, and thus the comment does not replace one.
+Fix each finding. If the code at the location of a finding is correct as it is, add a `# zizmor: ignore[<audit>]` comment, and write the reason after it. Put the comment on its own line, in the step or job of the finding. Do not put the comment on a `uses:` line. On a `uses:` line, the comment is the version of the pinned action.
 
 The offline audits send no requests to GitHub. Thus, they do not find an action whose pinned commit is not in the repository of the action. They also do not find an action that has a published security advisory.
 
@@ -191,6 +191,28 @@ Anyone can comment on a pull request in a public repository. A comment can conta
 
 Give the public repository access to the organization secrets that the Codex review uses.
 
+GitHub blocks `pull_request_target` by default in public repositories. When GitHub blocks a run of the caller, the run fails at startup and has no jobs. On the page of the run, GitHub shows the message "GitHub restricts `pull_request_target` on public repositories by default". To use `pull_request_target` in the caller, add an Actions policy to each public repository that calls `review.yml`. In a checkout of that repository, run this command as written:
+
+```sh
+gh api -X POST 'repos/{owner}/{repo}/actions/policies' -H "X-GitHub-Api-Version: 2026-03-10" --input - <<'JSON'
+{
+  "name": "Allow the code review on pull_request_target",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": { "include": [".github/workflows/code-review.yml"], "exclude": [] }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": { "allowed_events": ["pull_request_target", "workflow_dispatch"] }
+    }
+  ]
+}
+JSON
+```
+
+GitHub continues to block `pull_request_target` in the other workflows of the repository. If you add an event to the `on` triggers of the caller, also add the event to `allowed_events` in the policy.
+
 ### OpenCode
 
 The OpenCode workflow runs OpenCode to review a pull request, and posts the review as inline comments and one summary comment.
@@ -238,7 +260,7 @@ In a manual run of the caller (`workflow_dispatch`), the review job of the Claud
 
 ### Change a review
 
-When a pull request changes a review workflow, or an action that a review workflow uses, GitHub runs the previous version of the review on that pull request, because the caller runs from the default branch. In this repository, the path to `review.yml` in the caller starts with `./`. GitHub uses `review.yml` from the same commit as the caller that is running. This commit is on the main branch. Thus, GitHub runs the changed version only in the reviews that start after the merge. These include the reviews of pull requests that were opened before the merge. Do not change the path to start with `$/`, which is the fix that zizmor's documentation gives for a `self-repository` finding. When the path started with `$/`, every `pull_request_target` run of the caller failed at startup, with no job and no error message. In every other repository, the caller refers to `review.yml` at a pinned commit SHA, and GitHub runs the reviews from that commit. GitHub runs the changed version there only after you change that pin.
+When a pull request changes a review workflow, or an action that a review workflow uses, GitHub runs the previous version of the review on that pull request, because the caller runs from the default branch. In this repository, the path to `review.yml` in the caller starts with `$/`. GitHub resolves `$/` to this repository, at the commit of the caller that is running. In an automatic review, this commit is on the main branch. Thus, GitHub runs the changed version only in the automatic reviews that start after the merge. These include the reviews of pull requests that were opened before the merge. To run a changed Codex workflow before the merge, start a manual run of the caller on the branch of the pull request. You cannot run a changed Claude or OpenCode workflow in this repository, because the repository is public (see "Public repositories"). In every other repository, the caller refers to `review.yml` at a pinned commit SHA, and GitHub runs the reviews from that commit. GitHub runs the changed version there only after you change that pin.
 
 In each review workflow, each action from this repository is pinned to a full commit SHA. Pull requests in this repository can be merged only as squash commits, and GitHub deletes the branch of a pull request when the pull request is merged. Thus, to change an action that a workflow uses, you must use two pull requests in this repository, and then one pull request in each repository that calls `review.yml`:
 
