@@ -213,6 +213,14 @@ JSON
 
 GitHub continues to block `pull_request_target` in the other workflows of the repository. If you add an event to the `on` triggers of the caller, also add the event to `allowed_events` in the policy.
 
+### Repositories of other owners
+
+A repository that `solmyrhq` does not own cannot use the organization's runners, secrets or variables. In such a repository:
+
+- Use only the Codex review. The Claude and OpenCode reviews run only on self-hosted runners. The Codex review runs on a GitHub-hosted runner.
+- In the caller, call `codex-review.yml` instead of `review.yml`. Give `codex-review.yml` only the `contents: write` and `pull-requests: write` permissions. Pass only the three secrets that the Codex review uses (see "Call the reviews").
+- Add the three secrets to the repository. Set the repository's `CODE_REVIEWS` variable to `codex`. To use the same model and reasoning effort as the organization, also set `CODEX_REVIEW_MODEL` and `CODEX_REVIEW_EFFORT` to the organization's values.
+
 ### OpenCode
 
 The OpenCode workflow runs OpenCode to review a pull request, and posts the review as inline comments and one summary comment.
