@@ -55,8 +55,8 @@ test("the CLIProxyAPI base URL comes only from the CLIPROXY_BASE_URL secret, in 
   assert.match(review("Review the pull request"), /BASE_URL: \$\{\{ secrets\.CLIPROXY_BASE_URL \}\}/);
 });
 
-test("both Codex jobs run on ci-light for private Solmyrhq repositories and ubuntu-latest for public repositories", () => {
-  const runsOn = `\n        runs-on: \${{ github.event.repository.private && (github.repository_owner == 'solmyrhq' && 'ci-light' || fromJSON('["self-hosted", "X64"]')) || 'ubuntu-latest' }}\n`;
+test("both Codex jobs run on ci-light for private Solmyrhq repositories and ubuntu-latest for every other repository", () => {
+  const runsOn = `\n        runs-on: \${{ github.event.repository.private && github.repository_owner == 'solmyrhq' && 'ci-light' || 'ubuntu-latest' }}\n`;
   assert.ok(job("review").includes(runsOn));
   assert.ok(job("publish").includes(runsOn));
 });
